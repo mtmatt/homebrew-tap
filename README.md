@@ -21,6 +21,6 @@ brew upgrade --cask zhiyin
 brew uninstall --cask zhiyin
 ```
 
-1. `brew upgrade`（和 `brew reinstall`）會先移除舊版再裝新版，中間 macOS 會把「知音」從輸入方式拿掉。新版裝好後會自動加回，macOS 26 以上會打開「系統設定」請你確認。
+1. `brew upgrade`（和 `brew reinstall`）會先移除舊版再裝新版。在 macOS 27.2.1 上實測，中間大約 13 秒系統裡暫時沒有「知音」這個輸入方式，但 macOS 還記得它是開著的，新版裝好後就自己回來，不會再問。如果 macOS 在這段時間把「知音」從輸入方式拿掉，新版裝好後會自動加回，macOS 26 以上會打開「系統設定」請你確認。
 2. `brew uninstall` 會留下學到的詞和設定（`~/Library/Application Support/Zhiyin`），之後重裝還在。加上 `--zap` 會把它們一起移到垃圾桶，並收回輔助使用（Accessibility）權限。
-3. 移除後如果輸入法選單裡還看得到「知音」，到「系統設定」把它刪掉，或登出再登入。
+3. `brew uninstall` 不會把「知音」從輸入方式拿掉。在 macOS 27.2.1 上實測，移除後「系統設定」裡看不到它，但 macOS 還記得，重裝後直接回到輸入方式裡，不會再問。也想把「知音」從輸入方式拿掉的話，移除前先到「系統設定 → 鍵盤 → 輸入方式 → 編輯…」選取「知音」按 －。

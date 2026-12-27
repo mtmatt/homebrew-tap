@@ -31,12 +31,21 @@ cask "zhiyin" do
   #   while the daemon saves the learned words.
   # delete: the app folder, in case pkgutil: leaves anything the receipt does
   #   not list, and the login agent's plist, which postinstall writes outside
-  #   the receipt.
+  #   the receipt (a backstop: the launchctl: step normally removes it).
   # brew upgrade and brew reinstall run all of this before the new package
-  # installs. The app is missing in between, so macOS drops 知音 from the input
-  # sources (the gap that BundleOverwriteAction in the project's release/pkg.sh
-  # avoids for a plain package update). The new package's postinstall adds 知音
-  # back; on macOS 26 and later, System Settings asks the user to confirm.
+  # installs, so the app is missing in between. In a brew upgrade on macOS
+  # 27.2.1, 知音 stayed in AppleEnabledThirdPartyInputSources throughout; TIS
+  # stopped listing it for about 13 s and listed it as enabled again once the
+  # new files landed, so the register job found it enabled and did not prompt.
+  # If macOS does drop 知音 in that gap (see the comment at
+  # BundleOverwriteAction in the project's release/pkg.sh), the new package's
+  # postinstall adds it back; on macOS 26 and later, System Settings asks the
+  # user to confirm.
+  # Unlike the package's uninstall.sh, these steps do not disable 知音
+  # (Zhiyin --unregister), because they also run on every upgrade. On macOS
+  # 27.2.1, brew uninstall left 知音 in AppleEnabledThirdPartyInputSources
+  # although System Settings no longer listed it, so a reinstall brought it
+  # back without a prompt.
   uninstall launchctl:  [
               "org.zhiyin.engine.app",
               "org.zhiyin.register",
