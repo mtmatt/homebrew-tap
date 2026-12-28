@@ -1,11 +1,11 @@
 cask "zhiyin" do
-  version "0.3.2"
-  sha256 "687fb98667b0ed5f0c016dd650033464d88d3868b23d8480e895ac93f4cca7fe"
+  version "0.4.0"
+  sha256 "9a6ce32a993fe5883d42e53e87f695fee5d5d9d1041a79285a7354316d43060b"
 
-  url "https://github.com/mtmatt/zhiyin/releases/download/v#{version}/Zhiyin-#{version}.pkg"
+  url "https://github.com/mtmatt/zhiyin/releases/download/v#{version}/Zhiyin-#{version}-motif.pkg"
   name "Zhiyin"
   name "知音"
-  desc "Zhuyin input method with candidates ranked by an on-device language model"
+  desc "Zhuyin input method with candidates ranked by an on-device language model (Motif 0.1B)"
   homepage "https://github.com/mtmatt/zhiyin"
 
   # The repository also publishes runtime data bundles (data-v1, data-v2, ...)
@@ -16,10 +16,11 @@ cask "zhiyin" do
     strategy :github_releases
   end
 
+  conflicts_with cask: "mtmatt/tap/zhiyin-tone"
   depends_on arch: :arm64
   depends_on macos: :sonoma
 
-  pkg "Zhiyin-#{version}.pkg"
+  pkg "Zhiyin-#{version}-motif.pkg"
 
   # launchctl: the login agent that runs the ranking daemon, and the one-shot
   #   job that registers 知音 after an install.
