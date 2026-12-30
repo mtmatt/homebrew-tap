@@ -5,10 +5,10 @@
 ## 安裝
 
 ```sh
-# 主力高準度版（Zhiyin-2-Motif-0.1B）
+# 主力高準度版（Zhiyin-2.1-Motif-0.1B）
 brew install --cask mtmatt/tap/zhiyin
 
-# 或輕量低延遲版（Zhiyin-2-Tone-30M，與 zhiyin 互斥）
+# 或輕量低延遲版（Zhiyin-2.1-Tone-30M，與 zhiyin 互斥）
 brew install --cask mtmatt/tap/zhiyin-tone
 ```
 
