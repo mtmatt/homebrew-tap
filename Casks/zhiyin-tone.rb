@@ -20,29 +20,47 @@ cask "zhiyin-tone" do
 
   pkg "Zhiyin-#{version}-tone.pkg"
 
-  uninstall launchctl:  [
+  uninstall launchctl:    [
               "org.zhiyin.engine.app",
               "org.zhiyin.register",
             ],
-            signal:     [["TERM", "org.zhiyin.inputmethod.Zhiyin"]],
-            on_upgrade: :signal,
-            script:     {
+            signal:       [["TERM", "org.zhiyin.inputmethod.Zhiyin"]],
+            on_upgrade:   :signal,
+            early_script: {
               executable:   "/bin/sh",
               args:         [
                 "-c",
                 'pkill -TERM -u "$(id -u)" -f "$1" || exit 0; ' \
                 "for _ in 1 2 3 4 5 6 7 8 9 10; do " \
                 'pgrep -u "$(id -u)" -f "$1" >/dev/null || exit 0; sleep 0.5; done',
-                "zhiyin-uninstall",
+                "zhiyin-stop",
                 'Zhiyin\.app/Contents/Resources/engine/ime/server\.py',
               ],
               must_succeed: false,
             },
-            pkgutil:    "org.zhiyin.inputmethod.pkg",
-            delete:     [
-              "/Library/Input Methods/Zhiyin.app",
-              "/Library/LaunchAgents/org.zhiyin.engine.app.plist",
-            ]
+            script:       {
+              executable:   "/bin/sh",
+              args:         [
+                "-c",
+                'pid=$PPID; is_upgrade=0; ' \
+                'for _ in 1 2 3 4 5 6; do ' \
+                '  [ -n "$pid" ] && [ "$pid" -gt 1 ] || break; ' \
+                '  cmdline="$(ps -o args= -p "$pid" 2>/dev/null || true)"; ' \
+                '  case "$cmdline" in ' \
+                '    *"/brew.rb"*) ' \
+                '      case "$cmdline" in *" upgrade"*|*" reinstall"*) is_upgrade=1 ;; esac; ' \
+                '      break ;; ' \
+                '  esac; ' \
+                '  pid="$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d " ")"; ' \
+                'done; ' \
+                'if [ "$is_upgrade" -eq 1 ]; then exit 0; fi; ' \
+                'rm -rf "/Library/Input Methods/Zhiyin.app" "/Library/LaunchAgents/org.zhiyin.engine.app.plist"; ' \
+                'pkgutil --forget org.zhiyin.inputmethod.pkg >/dev/null 2>&1 || true',
+                "zhiyin-uninstall",
+              ],
+              sudo:         true,
+              must_succeed: false,
+            }
 
   zap script: {
         executable:   "/usr/bin/tccutil",

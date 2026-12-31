@@ -22,54 +22,56 @@ cask "zhiyin" do
 
   pkg "Zhiyin-#{version}-motif.pkg"
 
-  # launchctl: the login agent that runs the ranking daemon, and the one-shot
-  #   job that registers 知音 after an install.
-  # signal: the input method. Homebrew skips signal: during brew upgrade unless
-  #   on_upgrade: names it; without it, the input method could start a daemon
-  #   from the old app while the old app is being removed.
-  # script: the ranking daemon, including one the input method started itself
-  #   rather than launchd. Like the package's uninstall.sh, it waits up to 5 s
-  #   while the daemon saves the learned words.
-  # delete: the app folder, in case pkgutil: leaves anything the receipt does
-  #   not list, and the login agent's plist, which postinstall writes outside
-  #   the receipt (a backstop: the launchctl: step normally removes it).
-  # brew upgrade and brew reinstall run all of this before the new package
-  # installs, so the app is missing in between. In a brew upgrade on macOS
-  # 27.2.1, 知音 stayed in AppleEnabledThirdPartyInputSources throughout; TIS
-  # stopped listing it for about 13 s and listed it as enabled again once the
-  # new files landed, so the register job found it enabled and did not prompt.
-  # If macOS does drop 知音 in that gap (see the comment at
-  # BundleOverwriteAction in the project's release/pkg.sh), the new package's
-  # postinstall adds it back; on macOS 26 and later, System Settings asks the
-  # user to confirm.
-  # Unlike the package's uninstall.sh, these steps do not disable 知音
-  # (Zhiyin --unregister), because they also run on every upgrade. On macOS
-  # 27.2.1, brew uninstall left 知音 in AppleEnabledThirdPartyInputSources
-  # although System Settings no longer listed it, so a reinstall brought it
-  # back without a prompt.
-  uninstall launchctl:  [
+  # launchctl: unload the login agent and post-install registration job.
+  # signal: stop the input method process (including on upgrade via on_upgrade:).
+  # early_script: gracefully stop zhiyind as the current user so learned words save.
+  # script (sudo): during `brew upgrade` / `brew reinstall`, leave
+  #   /Library/Input Methods/Zhiyin.app in place so the incoming .pkg overwrites
+  #   it atomically (BundleOverwriteAction="") with zero gap — otherwise macOS
+  #   HIToolbox drops the input source when the bundle vanishes between uninstall
+  #   and install. On actual `brew uninstall`, remove the bundle, LaunchAgent
+  #   plist, and pkg receipt cleanly.
+  uninstall launchctl:    [
               "org.zhiyin.engine.app",
               "org.zhiyin.register",
             ],
-            signal:     [["TERM", "org.zhiyin.inputmethod.Zhiyin"]],
-            on_upgrade: :signal,
-            script:     {
+            signal:       [["TERM", "org.zhiyin.inputmethod.Zhiyin"]],
+            on_upgrade:   :signal,
+            early_script: {
               executable:   "/bin/sh",
               args:         [
                 "-c",
                 'pkill -TERM -u "$(id -u)" -f "$1" || exit 0; ' \
                 "for _ in 1 2 3 4 5 6 7 8 9 10; do " \
                 'pgrep -u "$(id -u)" -f "$1" >/dev/null || exit 0; sleep 0.5; done',
-                "zhiyin-uninstall",
+                "zhiyin-stop",
                 'Zhiyin\.app/Contents/Resources/engine/ime/server\.py',
               ],
               must_succeed: false,
             },
-            pkgutil:    "org.zhiyin.inputmethod.pkg",
-            delete:     [
-              "/Library/Input Methods/Zhiyin.app",
-              "/Library/LaunchAgents/org.zhiyin.engine.app.plist",
-            ]
+            script:       {
+              executable:   "/bin/sh",
+              args:         [
+                "-c",
+                'pid=$PPID; is_upgrade=0; ' \
+                'for _ in 1 2 3 4 5 6; do ' \
+                '  [ -n "$pid" ] && [ "$pid" -gt 1 ] || break; ' \
+                '  cmdline="$(ps -o args= -p "$pid" 2>/dev/null || true)"; ' \
+                '  case "$cmdline" in ' \
+                '    *"/brew.rb"*) ' \
+                '      case "$cmdline" in *" upgrade"*|*" reinstall"*) is_upgrade=1 ;; esac; ' \
+                '      break ;; ' \
+                '  esac; ' \
+                '  pid="$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d " ")"; ' \
+                'done; ' \
+                'if [ "$is_upgrade" -eq 1 ]; then exit 0; fi; ' \
+                'rm -rf "/Library/Input Methods/Zhiyin.app" "/Library/LaunchAgents/org.zhiyin.engine.app.plist"; ' \
+                'pkgutil --forget org.zhiyin.inputmethod.pkg >/dev/null 2>&1 || true',
+                "zhiyin-uninstall",
+              ],
+              sudo:         true,
+              must_succeed: false,
+            }
 
   # Here rather than in uninstall, so that an upgrade keeps the Accessibility
   # permission. tccutil fails once macOS has forgotten the app; that must not
