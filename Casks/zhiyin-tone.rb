@@ -1,6 +1,6 @@
 cask "zhiyin-tone" do
-  version "0.7.0"
-  sha256 "c4ba1bbcf1704079a4ac840a2172b29e9c139c4258b6cf1560b2e3f70dbee232"
+  version "0.7.1"
+  sha256 "8b839f759c8dc85241bfb9fbbd08600d11dfc5dd8937a11857089783e7846ea8"
 
   url "https://github.com/mtmatt/zhiyin/releases/download/v#{version}/Zhiyin-#{version}-tone.pkg"
   name "Zhiyin Tone"
