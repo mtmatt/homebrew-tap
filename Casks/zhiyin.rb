@@ -1,6 +1,6 @@
 cask "zhiyin" do
-  version "0.8.0"
-  sha256 "97cbb842ad87fe94a27296e0355d83081111508e08479d2e4efa1387b30f4fdd"
+  version "1.0.0"
+  sha256 "3c42299e8cc0009aa6e12c15466ebc28dfbcaf5cdb455fe26b5ee4f7a150136a"
 
   url "https://github.com/mtmatt/zhiyin/releases/download/v#{version}/Zhiyin-#{version}-motif.pkg"
   name "Zhiyin"
